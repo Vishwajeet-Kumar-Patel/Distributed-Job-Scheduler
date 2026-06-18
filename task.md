@@ -1,0 +1,29 @@
+# Tasks: Distributed Job Scheduler Implementation
+
+- [x] Project Setup
+  - [x] Create `pom.xml` with all required dependencies
+  - [x] Create `application.yml` and `docker-compose.yml`
+  - [x] Write `schema.sql` database initialization script
+  - [x] Write main application entrypoint `SchedulerApplication.java`
+- [x] Database Entities & Repositories
+  - [x] `User`, `Job`, `JobExecution`, `WorkerNode`, `AuditLog` JPA entities
+  - [x] Repositories with optimized queries (e.g. `FOR UPDATE SKIP LOCKED`)
+- [x] Security Layer (JWT & RBAC)
+  - [x] JwtTokenProvider, JwtAuthenticationFilter, SecurityConfig
+  - [x] AuthController (Register/Login)
+- [x] Redis Services
+  - [x] RedisConfig configuration class
+  - [x] `RedisQueueService` for pushing and popping priority jobs
+  - [x] `RedisLockService` for distributed locking (SETNX pattern)
+- [x] Core Engine
+  - [x] `HeartbeatService` for worker node registration and heartbeats
+  - [x] `JobPollingScheduler` for scheduling cron jobs, picking due tasks, and pushing to Redis
+  - [x] `WorkerDaemon` for pulling jobs from Redis, executing with timeout, handling failures and retries
+- [x] REST APIs & Controllers
+  - [x] `JobController` for creation, polling, status, retries, and deletion
+  - [x] Metrics exposure and Worker tracking endpoints
+- [x] Testing
+  - [x] Unit tests for Scheduler, Retries, Priority Handling, and Security
+  - [x] Integration tests using Testcontainers (PostgreSQL & Redis)
+- [x] Documentation
+  - [x] Walkthrough and README configurations

@@ -1,0 +1,4 @@
+com\scheduler\service\JobPollingSchedulerTest.class
+com\scheduler\service\WorkerDaemonTest.class
+com\scheduler\SchedulerWorkflowIntegrationTest.class
+com\scheduler\security\JwtTokenProviderTest.class
