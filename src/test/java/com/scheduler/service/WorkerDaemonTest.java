@@ -12,6 +12,7 @@ import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -97,7 +98,7 @@ public class WorkerDaemonTest {
         assertEquals(ExecutionStatus.FAILED, execution.getStatus());
         assertEquals(JobStatus.RETRYING, job.getStatus());
         assertEquals(1, job.getRetryCount()); // attempt 1 completed, now retryCount = 1
-        assertTrue(job.getScheduledAt().isAfter(LocalDateTime.now())); // retry time is in future (e.g. 5 seconds backoff)
+        assertTrue(job.getScheduledAt().isAfter(LocalDateTime.now(ZoneOffset.UTC))); // retry time is in future (e.g. 5 seconds backoff)
 
         verify(jobExecutionRepository, times(1)).save(execution);
         verify(jobRepository, times(1)).save(job);

@@ -17,6 +17,7 @@ import org.springframework.scheduling.support.CronExpression;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -79,10 +80,10 @@ public class JobController {
         LocalDateTime scheduledAt = request.getScheduleTime();
         if (request.getType() == JobType.RECURRING) {
             CronExpression cron = CronExpression.parse(request.getCronExpression());
-            scheduledAt = cron.next(LocalDateTime.now());
+            scheduledAt = cron.next(LocalDateTime.now(ZoneOffset.UTC));
         } else if (scheduledAt == null) {
             // Default to running immediately for one-time jobs if not specified
-            scheduledAt = LocalDateTime.now();
+            scheduledAt = LocalDateTime.now(ZoneOffset.UTC);
         }
 
         Job job = Job.builder()
@@ -273,7 +274,7 @@ public class JobController {
         // For retrying: reset status, attempt count, and run time
         job.setStatus(JobStatus.PENDING);
         job.setRetryCount(0); // Reset retry counts
-        job.setScheduledAt(LocalDateTime.now()); // Set to run immediately
+        job.setScheduledAt(LocalDateTime.now(ZoneOffset.UTC)); // Set to run immediately
         jobRepository.save(job);
 
         auditLogRepository.save(AuditLog.builder()

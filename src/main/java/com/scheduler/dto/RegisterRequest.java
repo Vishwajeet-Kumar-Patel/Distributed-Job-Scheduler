@@ -13,6 +13,4 @@ public class RegisterRequest {
     @NotBlank
     @Size(min = 6, max = 100)
     private String password;
-
-    private String role; // e.g. "ROLE_USER" or "ROLE_ADMIN"
 }

@@ -13,6 +13,7 @@ import org.mockito.MockitoAnnotations;
 import org.springframework.data.domain.Pageable;
 
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -56,7 +57,7 @@ public class JobPollingSchedulerTest {
                 .retryCount(0)
                 .maxRetries(3)
                 .timeout(60)
-                .scheduledAt(LocalDateTime.now().minusMinutes(5))
+                .scheduledAt(LocalDateTime.now(ZoneOffset.UTC).minusMinutes(5))
                 .build();
 
         when(jobRepository.findDueJobs(eq(JobStatus.PENDING), any(LocalDateTime.class), any(Pageable.class)))
@@ -99,7 +100,7 @@ public class JobPollingSchedulerTest {
                 .status(JobStatus.PENDING)
                 .priority(JobPriority.MEDIUM)
                 .cronExpression("0 0 12 * * ?") // every day at 12 PM
-                .scheduledAt(LocalDateTime.now().minusMinutes(5))
+                .scheduledAt(LocalDateTime.now(ZoneOffset.UTC).minusMinutes(5))
                 .build();
 
         when(jobRepository.findDueJobs(eq(JobStatus.PENDING), any(LocalDateTime.class), any(Pageable.class)))
@@ -121,9 +122,28 @@ public class JobPollingSchedulerTest {
         // Assert
         assertEquals(JobStatus.PENDING, job.getStatus());
         assertNotNull(job.getScheduledAt());
-        assertTrue(job.getScheduledAt().isAfter(LocalDateTime.now())); // Must schedule in future
+        assertTrue(job.getScheduledAt().isAfter(LocalDateTime.now(ZoneOffset.UTC))); // Must schedule in future
         
         verify(jobRepository, times(1)).save(job);
         verify(redisQueueService, times(1)).pushJob(eq(2L), any(), eq(JobPriority.MEDIUM));
+    }
+
+    @Test
+    public void testPollerUsesUtcForDueJobComparison() {
+        when(jobRepository.findDueJobs(eq(JobStatus.PENDING), any(LocalDateTime.class), any(Pageable.class)))
+                .thenReturn(new ArrayList<>());
+        when(jobRepository.findDueJobs(eq(JobStatus.RETRYING), any(LocalDateTime.class), any(Pageable.class)))
+                .thenReturn(new ArrayList<>());
+
+        LocalDateTime before = LocalDateTime.now(ZoneOffset.UTC);
+        jobPollingScheduler.processDueBatch();
+        LocalDateTime after = LocalDateTime.now(ZoneOffset.UTC);
+
+        ArgumentCaptor<LocalDateTime> nowCaptor = ArgumentCaptor.forClass(LocalDateTime.class);
+        verify(jobRepository, times(2)).findDueJobs(any(JobStatus.class), nowCaptor.capture(), any(Pageable.class));
+        for (LocalDateTime comparisonTime : nowCaptor.getAllValues()) {
+            assertFalse(comparisonTime.isBefore(before));
+            assertFalse(comparisonTime.isAfter(after));
+        }
     }
 }

@@ -1,6 +1,12 @@
 # Maven build output
 target/
 
+# Local environment and Compose overrides
+.env
+.env.*
+!.env.example
+docker-compose.override.yml
+
 # IDE files
 .idea/
 *.iml
@@ -19,3 +25,8 @@ Thumbs.db
 ehthumbs.db
 Desktop.ini
 .DS_Store
+
+# Frontend build output
+node_modules/
+dist/
+coverage/

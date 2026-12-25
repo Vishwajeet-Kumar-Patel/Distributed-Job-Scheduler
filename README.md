@@ -13,7 +13,8 @@ A production-grade, fault-tolerant distributed job scheduling platform built on 
 * **Robust Failures & Retries**: Implements exponential backoff (Attempt 1 → 5s, Attempt 2 → 30s, Attempt 3 → 120s). Recurring tasks failed instances are scheduled as isolated one-time retries so the main cron schedule remains on track.
 * **Orphan Job Recovery**: Monitors worker node heartbeats. If a worker fails to send a heartbeat within 30 seconds, it is marked inactive, and any running jobs on that node are automatically recovered and rescheduled.
 * **Timeout Guards**: Enforces execution timeouts dynamically, aborting jobs exceeding limits and triggering retries.
-* **Telemetry & Promethues Metrics**: Exposes metrics (totals, success/failure counters, execution times, queue sizes, active workers) via Micrometer, integrated with `/actuator/prometheus`.
+* **Telemetry & Prometheus Metrics**: Exposes metrics (totals, success/failure counters, execution times, queue sizes, active workers) via Micrometer, integrated with `/actuator/prometheus`.
+* **Web Dashboard**: Provides sign-in/registration, job scheduling and history, live status and queue metrics, worker monitoring, and failed execution review.
 
 ---
 
@@ -66,13 +67,16 @@ We define optimized indexes for fast polling and history lookups:
 ## 🔌 API Documentation
 
 ### Authentication Endpoints
-* **`POST /auth/register`**: Register a new user/admin.
+* **`POST /auth/register`**: Register a regular user.
   ```json
   {
-    "username": "admin",
-    "password": "password123",
-    "role": "admin"
+    "username": "scheduler-user",
+    "password": "password123"
   }
+  ```
+  Public registration always creates a regular user. To grant administrator access, update the account's role directly in PostgreSQL from a trusted admin session:
+  ```sql
+  UPDATE users SET role = 'ROLE_ADMIN' WHERE username = 'your-user';
   ```
 * **`POST /auth/login`**: Authenticate and retrieve JWT token.
   ```json
@@ -95,6 +99,7 @@ We define optimized indexes for fast polling and history lookups:
       "timeout": 60
     }
     ```
+    `scheduleTime` is a UTC timestamp without an offset. The dashboard converts the selected browser-local time to UTC before sending it.
   * *Recurring Job Example*:
     ```json
     {
@@ -106,11 +111,12 @@ We define optimized indexes for fast polling and history lookups:
       "timeout": 30
     }
     ```
+    Cron expressions are evaluated in UTC.
 * **`GET /jobs`**: Get list of jobs (Users see their own; Admins see all).
 * **`GET /jobs/{id}`**: Get job details along with execution history.
 * **`DELETE /jobs/{id}`**: Delete a job configuration.
 * **`GET /jobs/status`**: Return count of jobs grouped by status.
-* **`POST /retry/{jobId}`** (*Admin Only*): Manually retry a failed job immediately.
+* **`POST /jobs/retry/{jobId}`** (*Admin Only*): Manually retry a failed job immediately.
 
 ### Observability & Worker Registry Endpoints
 * **`GET /jobs/metrics`**: JSON payload summarizing job stats, queue sizes, and worker counts.
@@ -122,25 +128,48 @@ We define optimized indexes for fast polling and history lookups:
 
 ## ⚙️ How to Run Locally
 
-### 1. Spin up Backing Services
-Make sure Docker is running on your host, then run:
-```bash
-docker-compose up -d
-```
-This spins up:
-* **PostgreSQL** on port `5432` (db: `scheduler`, username: `postgres`, password: `postgres`)
-* **Redis** on port `6379`
+### Requirements
 
-### 2. Run the Application
-Start the Spring Boot application using Maven:
-```bash
-mvn spring-boot:run
-```
-The server will start on port `8080`.
+* Java 21 or newer
+* Maven 3.9+
+* Docker Desktop (or another Docker Engine) for PostgreSQL and Redis
 
-### 3. Run Tests
-You can compile the code and execute unit/integration tests with:
-```bash
-mvn clean test
+### Start the complete app with Docker
+
+The browser dashboard is served by Spring Boot at the same origin as its REST API; no separate frontend build or Node.js install is required. In PowerShell, from the repository root:
+
+1. Make sure Docker Desktop is running.
+2. Build and start PostgreSQL, Redis, and the app in the background:
+   ```powershell
+   docker compose up --build -d
+   ```
+3. Open **http://localhost:8080/** and create a user account.
+
+The API is available at **http://localhost:8080**, and health/metrics are available at `/actuator/health` and `/actuator/prometheus`.
+
+To view container status or logs:
+```powershell
+docker compose ps
+docker compose logs -f app
 ```
-*(Integration tests utilizing Testcontainers will automatically skip if Docker is not available on the executing host, ensuring builds do not fail.)*
+
+To stop the app and backing services:
+```powershell
+docker compose down
+```
+
+### Run the backend locally instead
+
+If you prefer Maven for the backend, start just the data services with `docker compose up -d postgres redis`, then run `mvn spring-boot:run`. The same dashboard will be served at **http://localhost:8080/**.
+
+The Compose stack publishes PostgreSQL on host port `5433` and Redis on host port `6380` (inside Compose they remain on their standard ports). The database is `scheduler` with local credentials `postgres`/`postgres`. Override `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `REDIS_HOST`, and `REDIS_PORT` as needed. Set `JWT_SECRET` to a private random value of at least 64 bytes before deploying anywhere beyond local development; HS512 rejects shorter keys.
+
+The worker currently runs a built-in demo handler rather than arbitrary user-supplied code: ordinary jobs complete after a short simulated run, job names containing `fail` simulate failures, and names containing `timeout` simulate timeouts. Do not send executable code as job input.
+
+### Run Tests
+
+Run the unit tests with:
+```powershell
+mvn test
+```
+The Testcontainers integration test also runs when Docker is available.

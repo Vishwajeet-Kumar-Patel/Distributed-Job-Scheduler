@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.concurrent.*;
 
 @Service
@@ -273,7 +274,7 @@ public class WorkerDaemon {
             if (job.getType() == JobType.ONETIME) {
                 job.setStatus(JobStatus.RETRYING);
                 job.setRetryCount(nextAttempt - 1);
-                job.setScheduledAt(LocalDateTime.now().plusSeconds(backoffSeconds));
+                job.setScheduledAt(LocalDateTime.now(ZoneOffset.UTC).plusSeconds(backoffSeconds));
                 jobRepository.save(job);
             } else {
                 // For recurring jobs, we do not delay the main schedule.
@@ -316,7 +317,7 @@ public class WorkerDaemon {
                 .retryCount(nextAttempt - 1)
                 .maxRetries(parentJob.getMaxRetries())
                 .timeout(parentJob.getTimeout())
-                .scheduledAt(LocalDateTime.now().plusSeconds(backoffSeconds))
+                .scheduledAt(LocalDateTime.now(ZoneOffset.UTC).plusSeconds(backoffSeconds))
                 .user(parentJob.getUser())
                 .build();
         

@@ -42,18 +42,10 @@ public class AuthController {
             return ResponseEntity.badRequest().body("Username is already taken!");
         }
 
-        // Set role default
-        String role = registerRequest.getRole();
-        if (role == null || role.trim().isEmpty()) {
-            role = "ROLE_USER";
-        } else if (!role.startsWith("ROLE_")) {
-            role = "ROLE_" + role.toUpperCase();
-        }
-
         User user = User.builder()
                 .username(registerRequest.getUsername())
                 .password(passwordEncoder.encode(registerRequest.getPassword()))
-                .role(role)
+                .role("ROLE_USER")
                 .build();
 
         userRepository.save(user);

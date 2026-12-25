@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 
@@ -146,7 +147,7 @@ public class HeartbeatService {
                             // One time job retry
                             job.setStatus(JobStatus.RETRYING);
                             job.setRetryCount(nextAttempt - 1);
-                            job.setScheduledAt(LocalDateTime.now().plusSeconds(backoffSeconds));
+                            job.setScheduledAt(LocalDateTime.now(ZoneOffset.UTC).plusSeconds(backoffSeconds));
                             jobRepository.save(job);
                         }
                     } else {
@@ -184,7 +185,7 @@ public class HeartbeatService {
                 .retryCount(nextAttempt - 1)
                 .maxRetries(parentJob.getMaxRetries())
                 .timeout(parentJob.getTimeout())
-                .scheduledAt(LocalDateTime.now().plusSeconds(backoffSeconds))
+                .scheduledAt(LocalDateTime.now(ZoneOffset.UTC).plusSeconds(backoffSeconds))
                 .user(parentJob.getUser())
                 .build();
         

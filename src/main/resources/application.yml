@@ -29,12 +29,12 @@ spring:
     redis:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
-      timeout: 5000
+      timeout: 10000
 
 # Security/JWT settings
 security:
   jwt:
-    secret: 9a6747fc6259aa374ab4e1bb572244243b81122a7f53a479427387f32997b6a49a6747fc6259aa374ab4e1bb572244243b81122a7f53a479427387f32997b6a4
+    secret: ${JWT_SECRET:local-development-only-key-replace-this-before-deploying-in-production}
     expiration-ms: 86400000 # 24 hours
 
 # Actuator & Prometheus Configuration

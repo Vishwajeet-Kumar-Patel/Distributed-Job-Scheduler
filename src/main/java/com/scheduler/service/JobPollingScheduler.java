@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 
 @Service
@@ -32,6 +33,7 @@ public class JobPollingScheduler {
     private RedisQueueService redisQueueService;
 
     @Scheduled(fixedDelay = 1000) // Poll every second
+    @Transactional
     public void pollAndQueueJobs() {
         log.trace("Polling for due jobs...");
         try {
@@ -44,7 +46,7 @@ public class JobPollingScheduler {
 
     @Transactional
     public void processDueBatch() {
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
         // SELECT FOR UPDATE SKIP LOCKED
         List<Job> dueJobs = jobRepository.findDueJobs(JobStatus.PENDING, now, PageRequest.of(0, 50));
         
@@ -111,7 +113,7 @@ public class JobPollingScheduler {
         LocalDateTime nextExecutionTime;
         try {
             CronExpression expression = CronExpression.parse(cronExpr);
-            nextExecutionTime = expression.next(LocalDateTime.now());
+            nextExecutionTime = expression.next(LocalDateTime.now(ZoneOffset.UTC));
             if (nextExecutionTime == null) {
                 throw new IllegalArgumentException("Cron expression will never fire again");
             }
